@@ -48,7 +48,7 @@ function runInBackground() {
   let config = configRepository.load();
   if (!("runInBackground" in config)) {
     config["runInBackground"] = true;
-    config["moveOldTasks"] = true;
+    config["moveOldTasks"] = false;
     config["dateToShowInitialDonateModal"] = moment().add(15, "d").format("YYYY-MM-DD");
     config["InitialDonateModalShown"] = false;
     configRepository.update(config);

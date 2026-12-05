@@ -428,6 +428,26 @@
                 <div>
                   <div>
                     <div class="form-check form-switch d-flex px-1 mb-3 justify-content-between align-items-center">
+                      <label class="form-check-label" for="export-tasks-md-btn">{{ $t("settings.exportTasksMarkdown") }}</label>
+                      <button id="export-tasks-md-btn" type="button" class="btn py-1 px-2 border" style="width: 140px;"
+                        @click="exportTasks('markdown')">
+                        <i class="icons bi-file-earmark-text mx-2"></i>
+                        Markdown
+                      </button>
+                    </div>
+
+                    <div class="form-check form-switch d-flex px-1 mb-3 justify-content-between align-items-center">
+                      <label class="form-check-label" for="export-tasks-csv-btn">{{ $t("settings.exportTasksCsv") }}</label>
+                      <button id="export-tasks-csv-btn" type="button" class="btn py-1 px-2 border" style="width: 140px;"
+                        @click="exportTasks('csv')">
+                        <i class="icons bi-file-earmark-spreadsheet mx-2"></i>
+                        CSV
+                      </button>
+                    </div>
+
+                    <div class="horizontal-divider mb-3"></div>
+
+                    <div class="form-check form-switch d-flex px-1 mb-3 justify-content-between align-items-center">
                       <label class="form-check-label" for="export-data-btn">{{ $t("settings.exportData") }}</label>
                       <button id="export-data-btn" type="button" class="btn py-1 px-2 border" style="width: 140px;"
                         @click="exportData">
@@ -621,6 +641,25 @@ export default {
             50
           );
         }
+      });
+    },
+    exportTasks: function (format) {
+      let configModal = Modal.getOrCreateInstance(document.getElementById("configModal"));
+      if (!this.isDesktopSettingsWindow) configModal.hide();
+      let exportingModal = new Modal(document.getElementById("exportingModal"), { backdrop: "static" });
+      exportingModal.show();
+      exportTool.exportTasks(format, {
+        title: this.$t("settings.exportTasksTitle"),
+        done: this.$t("settings.taskStatusDone"),
+        failed: this.$t("settings.taskStatusFailed"),
+        pending: this.$t("settings.taskStatusPending"),
+        dateOrList: this.$t("settings.exportColDate"),
+        status: this.$t("settings.exportColStatus"),
+        task: this.$t("ui.task"),
+        time: this.$t("todoDetails.time"),
+        notes: this.$t("todoDetails.notes"),
+        subtasks: this.$t("todoDetails.subtasks"),
+        empty: this.$t("settings.exportTasksEmpty"),
       });
     },
     exportData: function () {

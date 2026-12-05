@@ -25,7 +25,7 @@ export default {
         notificationSound: "pop",
         openOnStartup: true,
         runInBackground: true,
-        moveOldTasks: true,
+        moveOldTasks: false,
         dateToShowInitialDonateModal: moment().add(15, "d").format("YYYY-MM-DD"),
         InitialDonateModalShown: false,
         mainDividerPosition: 1,

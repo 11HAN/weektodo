@@ -174,7 +174,12 @@ export default {
     },
     todoListToString: function () {
       return this.toDoList.map((x) => {
-        let task = `- ${x.text}`;
+        const status = x.checked
+          ? `[x] [${this.$t("settings.taskStatusDone")}]`
+          : x.failed
+            ? `[-] [${this.$t("settings.taskStatusFailed")}]`
+            : `[ ] [${this.$t("settings.taskStatusPending")}]`;
+        let task = `- ${status} ${x.text}`;
         if (x.time) task += ` [${x.time}]`;
         return task;
       }).join('\n')
