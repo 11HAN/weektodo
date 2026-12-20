@@ -7,9 +7,12 @@
         <h4 :class="{ 'today-date': is_today }">
           {{ moments(id).locale(language).format("dddd") }}
         </h4>
-        <span class="weekly-to-do-subheader">
+        <span class="weekly-to-do-subheader" :class="{ 'today-subheader': is_today }">
           {{ moments(id).locale(language).format("LL") }}
         </span>
+        <div v-if="dayTotal > 0" class="day-progress" :title="dayDone + ' / ' + dayTotal">
+          <div class="day-progress-fill" :class="{ 'is-complete': dayDone === dayTotal }" :style="{ width: dayPercent + '%' }"></div>
+        </div>
       </div>
       <div v-else>
         <h4 v-show="!editing" @dblclick="editToDoListName"> {{ todo_list_name }} </h4>
@@ -211,6 +214,17 @@ export default {
     language: function () {
       return this.$store.getters.config.language;
     },
+    dayTotal: function () {
+      return Array.isArray(this.toDoList) ? this.toDoList.length : 0;
+    },
+    dayDone: function () {
+      if (!Array.isArray(this.toDoList)) return 0;
+      return this.toDoList.filter((todo) => todo && todo.checked).length;
+    },
+    dayPercent: function () {
+      if (this.dayTotal === 0) return 0;
+      return Math.round((this.dayDone / this.dayTotal) * 100);
+    },
   },
 };
 </script>
@@ -242,6 +256,27 @@ export default {
   margin-top: 0px;
   font-size: 12px;
   color: grey;
+}
+
+.day-progress {
+  width: 56%;
+  max-width: 120px;
+  height: 3px;
+  margin: 6px auto 0;
+  border-radius: 999px;
+  background: var(--dw-border, rgba(15, 23, 42, 0.1));
+  overflow: hidden;
+}
+
+.day-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--dw-accent, #3b82f6);
+  transition: width 0.35s ease;
+}
+
+.day-progress-fill.is-complete {
+  background: #22c55e;
 }
 
 .weekly-to-do-header .header-menu-icons {

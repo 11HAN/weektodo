@@ -2241,6 +2241,19 @@ body.desktop-settings-body .modal-backdrop {
   font-size: 0.72rem;
 }
 
+.desktop-mode .weekly-to-do-header h4.today-date {
+  text-decoration: none;
+  color: var(--dw-accent) !important;
+  font-weight: 600;
+}
+
+.desktop-mode .weekly-to-do-header span.today-subheader {
+  color: var(--dw-accent) !important;
+  background: var(--dw-accent-soft);
+  padding: 1px 8px;
+  border-radius: 999px;
+}
+
 .desktop-mode .weekly-to-do-header .header-menu-icons,
 .desktop-mode .weekly-to-do-header i {
   color: var(--dw-muted) !important;
@@ -2267,6 +2280,16 @@ body.desktop-settings-body .modal-backdrop {
 .desktop-mode .checked-todo,
 .desktop-mode .checked-sub-task {
   color: var(--dw-muted) !important;
+}
+
+.desktop-mode .item-text.checked-todo {
+  opacity: 0.55;
+  text-decoration-thickness: 1px;
+}
+
+.desktop-mode .item-text.failed-todo {
+  opacity: 0.75;
+  text-decoration-thickness: 1px;
 }
 
 .desktop-mode .failed-todo {

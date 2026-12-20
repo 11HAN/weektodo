@@ -30,26 +30,24 @@
         </button>
       </div>
     </div>
-    <ul class="to-do-list" ref="todoListEl" @scroll.passive="updateMoreIndicator">
+    <ul class="to-do-list" :class="{ 'has-more-below': hiddenBelowCount > 0 }" ref="todoListEl" @scroll.passive="updateMoreIndicator">
       <li v-for="(toDo, index) in toDoListState" :key="index">
         <div class="drop-zone" @drop="onDrop($event, id, index)" @dragover.prevent @dragenter.prevent>
           <to-do-item :to-do="toDo" :index="index" :to-do-list-id="id"></to-do-item>
         </div>
       </li>
     </ul>
-    <div class="more-tasks-anchor">
-      <button
-        v-show="hiddenBelowCount > 0"
-        type="button"
-        class="more-tasks-indicator"
-        :title="$t('ui.moreTasksBelow', { count: hiddenBelowCount })"
-        @mousedown.prevent
-        @click.stop="scrollListDown"
-      >
-        <span>{{ $t('ui.moreTasksBelow', { count: hiddenBelowCount }) }}</span>
-        <i class="bi-chevron-down"></i>
-      </button>
-    </div>
+    <button
+      v-show="hiddenBelowCount > 0"
+      type="button"
+      class="more-tasks-indicator"
+      :title="$t('ui.moreTasksBelow', { count: hiddenBelowCount })"
+      @mousedown.prevent
+      @click.stop="scrollListDown"
+    >
+      <span>{{ $t('ui.moreTasksBelow', { count: hiddenBelowCount }) }}</span>
+      <i class="bi-chevron-down"></i>
+    </button>
     <div class="fake-drop-zone flex-grow-1 margin-bottom-2" @drop="onDropAtEnd($event, id)"
       @dragenter.self="onDragenter" @dragleave.self="onDragleave" @dragover.prevent
       @click="startNewTodo" :class="{ 'fake-drag-hover': fakeItemsDragHover }">
@@ -408,44 +406,55 @@ export default {
   margin-bottom: 0px;
 }
 
-.more-tasks-anchor {
-  position: relative;
-  flex: 0 0 0;
-  height: 0;
-  z-index: 3;
-  pointer-events: none;
+.to-do-list.has-more-below {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent);
 }
 
 .more-tasks-indicator {
-  position: absolute;
-  left: 50%;
-  bottom: 3px;
-  transform: translateX(-50%);
+  flex: 0 0 auto;
+  align-self: center;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 0 8px;
-  height: 18px;
+  gap: 4px;
+  height: 20px;
+  margin: 2px 0 2px;
+  padding: 0 10px;
   font-size: 0.7rem;
-  line-height: 18px;
+  line-height: 20px;
   white-space: nowrap;
-  pointer-events: auto;
-  cursor: pointer;
   color: var(--dw-muted, #6b7280);
-  background: var(--dw-panel-strong, #ffffff);
-  border: 1px solid var(--dw-border, #dddfe2);
+  background: transparent;
+  border: none;
   border-radius: 999px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-  opacity: 0.92;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .more-tasks-indicator:hover {
   color: var(--dw-accent, #3b82f6);
-  opacity: 1;
+  background: var(--dw-accent-soft, rgba(59, 130, 246, 0.12));
 }
 
 .more-tasks-indicator i {
   font-size: 0.7rem;
+  animation: more-hint-nudge 1.8s ease-in-out infinite;
+}
+
+@keyframes more-hint-nudge {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .more-tasks-indicator i {
+    animation: none;
+  }
 }
 
 .to-do-list li {
