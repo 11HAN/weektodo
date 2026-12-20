@@ -30,13 +30,26 @@
         </button>
       </div>
     </div>
-    <ul class="to-do-list">
+    <ul class="to-do-list" ref="todoListEl" @scroll.passive="updateMoreIndicator">
       <li v-for="(toDo, index) in toDoListState" :key="index">
         <div class="drop-zone" @drop="onDrop($event, id, index)" @dragover.prevent @dragenter.prevent>
           <to-do-item :to-do="toDo" :index="index" :to-do-list-id="id"></to-do-item>
         </div>
       </li>
     </ul>
+    <div class="more-tasks-anchor">
+      <button
+        v-show="hiddenBelowCount > 0"
+        type="button"
+        class="more-tasks-indicator"
+        :title="$t('ui.moreTasksBelow', { count: hiddenBelowCount })"
+        @mousedown.prevent
+        @click.stop="scrollListDown"
+      >
+        <span>{{ $t('ui.moreTasksBelow', { count: hiddenBelowCount }) }}</span>
+        <i class="bi-chevron-down"></i>
+      </button>
+    </div>
     <div class="fake-drop-zone flex-grow-1 margin-bottom-2" @drop="onDropAtEnd($event, id)"
       @dragenter.self="onDragenter" @dragleave.self="onDragleave" @dragover.prevent
       @click="startNewTodo" :class="{ 'fake-drag-hover': fakeItemsDragHover }">
@@ -87,11 +100,17 @@ export default {
       fakeItemCounts: 6,
       fakeItemsDragHover: false,
       loading: false,
+      hiddenBelowCount: 0,
     };
   },
   mounted() {
     this.setTodoListHeight();
     window.addEventListener("resize", this.setTodoListHeight);
+    if (typeof window !== "undefined" && window.ResizeObserver) {
+      this._listResizeObserver = new ResizeObserver(() => this.updateMoreIndicator());
+      this.observeListItems();
+    }
+    this.$nextTick(this.updateMoreIndicator);
     let listId = this.id;
     this.loading = true;
     this.$store.dispatch("loadTodoLists", listId).then(() => {
@@ -103,8 +122,16 @@ export default {
       this.$emit("todoListMounted", listId);
     });
   },
+  updated() {
+    this.observeListItems();
+    this.updateMoreIndicator();
+  },
   unmounted() {
     window.removeEventListener("resize", this.setTodoListHeight);
+    if (this._listResizeObserver) {
+      this._listResizeObserver.disconnect();
+      this._listResizeObserver = null;
+    }
   },
   beforeCreate() {
     let listId = this.id;
@@ -156,6 +183,22 @@ export default {
       this.batchAdding = false;
       this.batchText = "";
     },
+    buildBatchTask: function (text) {
+      return {
+        text: text,
+        checked: false,
+        failed: false,
+        listId: this.id,
+        desc: "",
+        subTaskList: [],
+        color: "none",
+        priority: 0,
+        tags: [],
+        time: null,
+        alarm: false,
+        repeatingEvent: null,
+      };
+    },
     commitBatchAdd: function () {
       if (!this.batchAdding) return;
       const lines = this.batchText
@@ -165,23 +208,61 @@ export default {
       this.batchAdding = false;
       this.batchText = "";
       if (!lines.length) return;
-      lines.forEach((text) => {
-        this.$store.commit("addTodo", {
-          text: text,
-          checked: false,
-          failed: false,
-          listId: this.id,
-          desc: "",
-          subTaskList: [],
-          color: "none",
-          priority: 0,
-          tags: [],
-          time: null,
-          alarm: false,
-          repeatingEvent: null,
-        });
+      const tasks = [];
+      lines.forEach((line) => {
+        const m = line.match(/^[-－]+\s*(.*)$/);
+        if (m) {
+          const subText = m[1].trim();
+          if (!subText) return;
+          const parent = tasks[tasks.length - 1];
+          if (parent) {
+            parent.subTaskList.push({ text: subText, checked: false, editing: false });
+          } else {
+            tasks.push(this.buildBatchTask(subText));
+          }
+        } else {
+          tasks.push(this.buildBatchTask(line));
+        }
+      });
+      if (!tasks.length) return;
+      tasks.forEach((t) => {
+        this.$store.commit("addTodo", t);
       });
       this.updateTodoList(this.id, this.$store.getters.todoLists[this.id]);
+    },
+    updateMoreIndicator: function () {
+      const el = this.$refs.todoListEl;
+      let next = 0;
+      if (el && el.scrollHeight - el.scrollTop - el.clientHeight > 2) {
+        const bottom = el.getBoundingClientRect().bottom;
+        let count = 0;
+        const children = el.children;
+        for (let i = 0; i < children.length; i++) {
+          if (children[i].getBoundingClientRect().bottom > bottom + 2) {
+            count++;
+          }
+        }
+        next = Math.max(1, count);
+      }
+      if (this.hiddenBelowCount !== next) {
+        this.hiddenBelowCount = next;
+      }
+    },
+    scrollListDown: function () {
+      const el = this.$refs.todoListEl;
+      if (!el) return;
+      el.scrollBy({ top: Math.max(26, el.clientHeight - 26), behavior: "smooth" });
+    },
+    observeListItems: function () {
+      if (!this._listResizeObserver) return;
+      this._listResizeObserver.disconnect();
+      const el = this.$refs.todoListEl;
+      if (!el) return;
+      this._listResizeObserver.observe(el);
+      const children = el.children;
+      for (let i = 0; i < children.length; i++) {
+        this._listResizeObserver.observe(children[i]);
+      }
     },
     moments: function (date) {
       return moment(date);
@@ -233,6 +314,7 @@ export default {
       } else {
         this.fakeItemCounts = Math.floor(this.$refs.listContainer.clientHeight / 34);
       }
+      this.updateMoreIndicator();
     },
     onDragenter: function () {
       this.fakeItemsDragHover = true;
@@ -249,6 +331,7 @@ export default {
     showCustomList: function () {
       this.$nextTick(function () {
         this.setTodoListHeight();
+        this.updateMoreIndicator();
       });
     },
   },
@@ -323,6 +406,46 @@ export default {
   list-style: none;
   padding-inline-start: 0px;
   margin-bottom: 0px;
+}
+
+.more-tasks-anchor {
+  position: relative;
+  flex: 0 0 0;
+  height: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.more-tasks-indicator {
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 8px;
+  height: 18px;
+  font-size: 0.7rem;
+  line-height: 18px;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+  color: var(--dw-muted, #6b7280);
+  background: var(--dw-panel-strong, #ffffff);
+  border: 1px solid var(--dw-border, #dddfe2);
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  opacity: 0.92;
+}
+
+.more-tasks-indicator:hover {
+  color: var(--dw-accent, #3b82f6);
+  opacity: 1;
+}
+
+.more-tasks-indicator i {
+  font-size: 0.7rem;
 }
 
 .to-do-list li {
