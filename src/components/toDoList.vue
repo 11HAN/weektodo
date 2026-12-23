@@ -130,6 +130,10 @@ export default {
       this._listResizeObserver.disconnect();
       this._listResizeObserver = null;
     }
+    if (this._observedListNodes) {
+      this._observedListNodes.clear();
+      this._observedListNodes = null;
+    }
   },
   beforeCreate() {
     let listId = this.id;
@@ -253,14 +257,30 @@ export default {
     },
     observeListItems: function () {
       if (!this._listResizeObserver) return;
-      this._listResizeObserver.disconnect();
-      const el = this.$refs.todoListEl;
-      if (!el) return;
-      this._listResizeObserver.observe(el);
-      const children = el.children;
-      for (let i = 0; i < children.length; i++) {
-        this._listResizeObserver.observe(children[i]);
+      if (!this._observedListNodes) {
+        this._observedListNodes = new Set();
       }
+      const el = this.$refs.todoListEl;
+      const nextNodes = new Set();
+      if (el) {
+        nextNodes.add(el);
+        const children = el.children;
+        for (let i = 0; i < children.length; i++) {
+          nextNodes.add(children[i]);
+        }
+      }
+      this._observedListNodes.forEach((node) => {
+        if (!nextNodes.has(node)) {
+          this._listResizeObserver.unobserve(node);
+          this._observedListNodes.delete(node);
+        }
+      });
+      nextNodes.forEach((node) => {
+        if (!this._observedListNodes.has(node)) {
+          this._listResizeObserver.observe(node);
+          this._observedListNodes.add(node);
+        }
+      });
     },
     moments: function (date) {
       return moment(date);
@@ -438,22 +458,16 @@ export default {
 
 .more-tasks-indicator i {
   font-size: 0.7rem;
-  animation: more-hint-nudge 1.8s ease-in-out infinite;
+  transition: transform 0.15s ease;
 }
 
-@keyframes more-hint-nudge {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(2px);
-  }
+.more-tasks-indicator:hover i {
+  transform: translateY(1.5px);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .more-tasks-indicator i {
-    animation: none;
+    transition: none;
   }
 }
 

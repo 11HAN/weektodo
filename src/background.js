@@ -216,7 +216,7 @@ async function createDesktopWindow() {
     webPreferences: {
       nodeIntegration: process.env.ELECTRON_NODE_INTEGRATION,
       contextIsolation: false,
-      backgroundThrottling: false,
+      backgroundThrottling: true,
     },
   });
 
@@ -921,7 +921,7 @@ function openSettingsWindow() {
     webPreferences: {
       nodeIntegration: process.env.ELECTRON_NODE_INTEGRATION,
       contextIsolation: false,
-      backgroundThrottling: false,
+      backgroundThrottling: true,
     },
   });
 
